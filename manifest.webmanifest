@@ -1,0 +1,19 @@
+{
+  "name": "Wordroom · 词汇复习室",
+  "short_name": "Wordroom",
+  "description": "背单词、英英连线与英语阅读练习",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f5f0",
+  "theme_color": "#f6f5f0",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
