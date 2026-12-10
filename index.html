@@ -41,7 +41,7 @@
         <button data-page="manage"><span class="ico">▤</span><span class="nav-text">我的词库</span></button>
       </nav></div>
       <div class="side-note"><small>SMALL STEPS, EVERY DAY</small><strong>Words open<br>new worlds.</strong><small>每天一点，让表达更自由。</small></div>
-      <div class="side-bottom">你的词库只保存在<br>当前浏览器中。</div>
+      <div class="side-bottom">公开词库对所有访客可见<br>笔记和学习记录保存在本机。</div>
     </aside>
     <main>
       <header class="topbar"><div class="crumb">Wordroom <span style="color:#c4c5bc"> / </span> <b id="crumb">背单词</b></div><div class="top-right"><div class="date" id="today"></div><div class="avatar">W</div></div></header>
@@ -81,7 +81,7 @@
         <div class="eyebrow">YOUR PERSONAL WORD BANK</div><h1 class="page-title">我的词库</h1><p class="page-desc">导入正在学的单词，随时补充和整理。</p>
         <div class="manage-grid">
           <div class="panel import-card"><div class="section-title">导入新单词</div><div class="section-sub">支持逐行粘贴或选择 .txt / .tsv 文件</div><label class="field-label" for="import-text">单词和释义</label><textarea class="textarea" id="import-text" placeholder="apple | 苹果 | a round fruit, often red or green&#10;curious | 好奇的；求知欲强的 | eager to know or learn something"></textarea><div class="hint">一行一个单词，三列依次为英文、中文、英文解释；列之间用竖线 <b>|</b> 或 Tab 分隔。释义中的逗号、空格等符号会保留；竖线用于分列，不能放在释义内容中。</div><div class="file-row"><label class="file-label">＋ 选择文件<input id="file-input" type="file" accept=".txt,.tsv,text/plain,text/tab-separated-values"></label><span id="file-name" class="hint" style="margin:0"></span></div><button class="btn primary" id="import-btn" style="width:100%;margin-top:17px">导入词库　→</button></div>
-          <div class="panel word-list-card"><div class="manage-head"><div><div class="section-title">已收录单词 <span id="list-count" style="color:#9a9f94;font-weight:500"></span></div><div class="section-sub">点击单词可进入背诵卡片</div></div><input class="search" id="search" placeholder="搜索单词或释义" aria-label="搜索词库"></div><div class="word-list" id="word-list"></div><div class="manage-bottom"><span id="storage-note">自动保存在此浏览器</span><button class="small-btn" id="export-btn">导出词库 ↓</button></div></div>
+          <div class="panel word-list-card"><div class="manage-head"><div><div class="section-title">已收录单词 <span id="list-count" style="color:#9a9f94;font-weight:500"></span></div><div class="section-sub">点击单词可进入背诵卡片</div></div><input class="search" id="search" placeholder="搜索单词或释义" aria-label="搜索词库"></div><div class="word-list" id="word-list"></div><div class="manage-bottom"><span id="storage-note">正在同步公开词库…</span><button class="small-btn" id="export-btn">导出词库 ↓</button></div></div>
         </div>
       </section>
     </main>
@@ -90,6 +90,7 @@
   <script>
     const STORE_KEY='wordroom.words.v1', STATS_KEY='wordroom.stats.v1', REVIEW_KEY='wordroom.review.v1', SETTINGS_KEY='wordroom.settings.v1', MATCH_REVIEW_KEY='wordroom.matchreview.v1', ARTICLES_KEY='wordroom.articles.v1';
     const CLEAR_WORDS_ONCE_KEY='wordroom.clear-confirmed-once.v1';
+    const hasSavedWordBank=(()=>{try{return localStorage.getItem(STORE_KEY)!==null}catch{return false}})();
     try{if(localStorage.getItem(CLEAR_WORDS_ONCE_KEY)!=='done'){if(localStorage.getItem(STORE_KEY)!==null){localStorage.setItem(STORE_KEY,'[]');localStorage.setItem(STATS_KEY,JSON.stringify({learned:[],days:0,lastDay:'',today:0}));localStorage.setItem(REVIEW_KEY,'{}')}localStorage.setItem(CLEAR_WORDS_ONCE_KEY,'done')}}catch{}
     const starter=[
       {word:'curious',meaning:'好奇的；求知欲强的',definition:'eager to know or learn something',example:'Children are naturally curious about the world.',phonetic:'/ˈkjʊriəs/'},
@@ -108,6 +109,8 @@
     function loadSettings(){try{return JSON.parse(localStorage.getItem(SETTINGS_KEY))||{}}catch{return{}}}
     function loadArticles(){try{const x=JSON.parse(localStorage.getItem(ARTICLES_KEY));return Array.isArray(x)?x:[]}catch{return[]}}
     function save(){localStorage.setItem(STORE_KEY,JSON.stringify(words));localStorage.setItem(STATS_KEY,JSON.stringify(stats));localStorage.setItem(REVIEW_KEY,JSON.stringify(reviewPlan));localStorage.setItem(MATCH_REVIEW_KEY,JSON.stringify(matchReviewPlan));localStorage.setItem(ARTICLES_KEY,JSON.stringify(readingArticles));localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings))}
+    async function syncSharedVocabulary(){const note=$('storage-note');if(!/^https?:$/.test(location.protocol)){note.textContent='在线打开时自动加载公开词库';return}note.textContent='正在同步公开词库…';try{const response=await fetch(new URL('shared-vocabulary.json',document.baseURI),{cache:'no-store'});if(!response.ok)throw new Error('shared vocabulary unavailable');const shared=await response.json();if(!Array.isArray(shared))throw new Error('invalid shared vocabulary');const merged=new Map();if(hasSavedWordBank)for(const word of words){if(word?.word)merged.set(wordKey(word.word),{...word})}for(const sharedWord of shared){if(!sharedWord?.word)continue;const key=wordKey(sharedWord.word),existing=merged.get(key);merged.set(key,existing?{...existing,...sharedWord,...(existing.note?{note:existing.note}:{})}:{...sharedWord})}words=[...merged.values()];if(index>=words.length)index=0;save();renderStats();renderMatchReviewStatus();renderCard();renderList($('search').value);note.textContent='已同步 '+shared.length+' 个公开词条；笔记和学习记录仅保存在本机'}catch{note.textContent='公开词库暂不可用，当前显示本机词库'}}
+    window.addEventListener('load',syncSharedVocabulary,{once:true});
     const $=id=>document.getElementById(id);
     function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2300)}
     function todayKey(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
