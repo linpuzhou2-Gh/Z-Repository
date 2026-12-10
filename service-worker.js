@@ -1,5 +1,5 @@
-const CACHE_NAME = 'wordroom-shell-v2';
-const shellFiles = ['index.html', 'manifest.webmanifest', 'icon.svg', 'shared-vocabulary.json'];
+const CACHE_NAME = 'wordroom-shell-v3';
+const shellFiles = ['index.html', 'manifest.webmanifest', 'icon.svg', 'shared-vocabulary.json', 'sync-config.json'];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -37,7 +37,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  if (new URL(request.url).pathname.endsWith('/shared-vocabulary.json')) {
+  if (['/shared-vocabulary.json', '/sync-config.json'].some(path => new URL(request.url).pathname.endsWith(path))) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {
