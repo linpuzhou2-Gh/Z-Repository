@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wordroom-vocab-sync",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-10",
+  "durable_objects": {
+    "bindings": [{ "name": "VOCAB_STORE", "class_name": "VocabStore" }]
+  },
+  "exports": {
+    "VocabStore": { "type": "durable-object", "storage": "sqlite" }
+  }
+}
+
